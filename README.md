@@ -1,11 +1,55 @@
 # LingoFuse-kotlinAgent
 
+English | [简体中文](README_zh.md)
+
 Official **Kotlin/JVM** client for the unified **Z-AgentHub** LingoFuse JSON protocol. It connects to `ipc:z_agenthub` / `ZAgentHub` by default and exposes typed Kotlin APIs for sessions, chat, tools, health checks, capability manifests and raw API calls.
 
 - Language: Kotlin/JVM 2.x (verified with Kotlin 2.4.21, JDK 26.0.2)
 - Transport: vendored LingoFuse Kotlin binding over the JDK FFM API
 - Protocol: Z-AgentHub 1.1.x (22 APIs / 21 tools)
 - Dependencies: Kotlin standard library only — no Jackson, JNA, Gradle or Maven
+
+<!-- z-agenthub-language-fit-start -->
+
+## Kotlin: one Agent entry point from Android to the JVM
+
+A Kotlin team often has two faces: a mobile app where every tap matters, and a JVM service where long tasks run. Sharing one client contract means an Agent action started on a phone can be continued, inspected and finished on the server.
+
+### What the Kotlin client makes possible
+
+- Call Z-AgentHub from Android or JVM with a typed Kotlin API and a vendored FFM binding; no Jackson, JNA or build-system sprawl is required.
+- Let the Hub own models and session state while Kotlin owns lifecycle-aware UI and coroutine-friendly backend tasks.
+- Hand a task from a phone session to a JVM tool, then surface the result as a notification or an updated screen without a second protocol.
+
+### A phone action continuing through a JVM tool
+
+```mermaid
+flowchart LR
+    Tap["User taps in Android app"] --> Client["ZAgentHubClient"]
+    Client --> Hub["Z-AgentHub session"]
+    Hub --> Jvm["Kotlin/JVM tool provider"]
+    Jvm --> Job["Long task or data lookup"]
+    Job --> Hub
+    Hub --> UI["Coroutine updates UI or notification"]
+```
+
+### Where mobile and JVM work collide
+
+- Coroutine cancellation, null-safety and main-thread rules are easy to miss, and generated code often ignores all three.
+- Android lifecycle changes can drop a request halfway through, while JVM batch jobs need their own retry story.
+- Adding a heavyweight JSON stack just to call one Agent endpoint makes a small client expensive to ship.
+
+### Kotlin moment: common bug and guardrail
+
+| Moment | Common bug | Kotlin guardrail |
+| --- | --- | --- |
+| Leave a screen | Request keeps running | Cancellation follows lifecycle |
+| Parse response | Nullable field crashes | Typed Kotlin access |
+| Long JVM task | Blocking call stalls work | Coroutine-safe tool boundary |
+
+Z-AgentHub owns reasoning, sessions and orchestration; this repository ships the Kotlin/JVM client, probe and transport binding. Android and JVM code stay small, typed and lifecycle-aware.
+
+---
 
 ## Architecture
 

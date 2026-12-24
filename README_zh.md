@@ -1,11 +1,55 @@
 # LingoFuse-kotlinAgent
 
+[English](README.md) | 简体中文
+
 **Z-AgentHub** 统一 LingoFuse JSON 协议的官方 **Kotlin/JVM** 客户端。默认连接 `ipc:z_agenthub` / `ZAgentHub`，提供会话、对话、工具目录、健康检查、能力清单与原始 API 调用的类型化 Kotlin 接口。
 
 - 语言：Kotlin/JVM 2.x（实测 Kotlin 2.4.21、JDK 26.0.2）
 - 传输：内置 LingoFuse Kotlin 绑定，基于 JDK FFM API
 - 协议：Z-AgentHub 1.1.x（22 APIs / 21 tools）
 - 依赖：仅 Kotlin 标准库——不需要 Jackson、JNA、Gradle 或 Maven
+
+<!-- z-agenthub-language-fit-start -->
+
+## Kotlin：从 Android 到 JVM 共用同一个 Agent 入口
+
+Kotlin 团队常常有两张脸：一边是每次点击都重要的移动应用，一边是运行长任务的 JVM 服务。共用一套客户端契约，才能让手机上发起的 Agent 动作在服务端继续、被检查并完成。
+
+### Kotlin 客户端能实现什么
+
+- 在 Android 或 JVM 上用类型化 Kotlin API 和内置 FFM 绑定调用 Z-AgentHub，不需要 Jackson、JNA 或复杂构建链。
+- 模型与会话状态交给 Hub，Kotlin 守住感知生命周期的 UI 与协程化的后端任务。
+- 手机会话把任务交给 JVM 工具，结果以通知或页面更新返回，不需要第二套协议。
+
+### 手机动作如何接到 JVM 工具
+
+```mermaid
+flowchart LR
+    Tap["用户在 Android 应用点击"] --> Client["ZAgentHubClient"]
+    Client --> Hub["Z-AgentHub 会话"]
+    Hub --> Jvm["Kotlin/JVM 工具提供者"]
+    Jvm --> Job["长任务或数据查询"]
+    Job --> Hub
+    Hub --> UI["协程更新界面或通知"]
+```
+
+### 移动端与 JVM 工作的碰撞点
+
+- 协程取消、空安全和主线程约束很容易漏掉，生成的代码往往三条全踩。
+- Android 生命周期切换可能让请求半路丢失，而 JVM 批处理又需要自己的重试逻辑。
+- 为了调用一个 Agent 端点引入重型 JSON 栈，会让一个本来很小的客户端变得难发布。
+
+### Kotlin 场景：常见缺陷与护栏
+
+| 场景 | 常见缺陷 | Kotlin 护栏 |
+| --- | --- | --- |
+| 离开页面 | 请求仍在后台跑 | 取消跟随生命周期 |
+| 解析响应 | 可空字段导致崩溃 | 类型化 Kotlin 访问 |
+| JVM 长任务 | 阻塞调用卡住工作 | 协程安全的工具边界 |
+
+推理、会话和编排归 Z-AgentHub；本仓库提供 Kotlin/JVM 客户端、探针和传输绑定。Android 与 JVM 代码保持小而类型清晰。
+
+---
 
 ## 架构
 
